@@ -1,0 +1,14 @@
+{
+  "name": "dloader",
+  "version": "1.0.0",
+  "description": "Cross-browser Manifest V3 advanced download manager with multi-connection HTTP/HTTPS engine, pure-JS BitTorrent/WebTorrent support, and opt-in media stream detector.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node build/build.mjs --target=all",
+    "build:chrome": "node build/build.mjs --target=chrome",
+    "build:firefox": "node build/build.mjs --target=firefox",
+    "test": "node --test tests/core.test.mjs"
+  },
+  "license": "GPL-3.0"
+}

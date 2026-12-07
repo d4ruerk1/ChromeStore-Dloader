@@ -1,0 +1,140 @@
+{
+  "extName": {
+    "message": "Dloader"
+  },
+  "extDescription": {
+    "message": "Download manager avanzato multipiattaforma con motore multi-connessione HTTP/HTTPS, supporto BitTorrent/Magnet puro in JS e rilevatore media opt-in."
+  },
+  "tabDownloads": {
+    "message": "Download"
+  },
+  "tabTorrent": {
+    "message": "BitTorrent"
+  },
+  "tabMedia": {
+    "message": "Media Sniffer"
+  },
+  "tabSettings": {
+    "message": "Impostazioni"
+  },
+  "addUrlPlaceholder": {
+    "message": "Incolla URL HTTP/HTTPS o link magnet:?..."
+  },
+  "addBtn": {
+    "message": "Aggiungi"
+  },
+  "openDashboard": {
+    "message": "Apri Dashboard"
+  },
+  "settingsTitle": {
+    "message": "Impostazioni"
+  },
+  "homeTitle": {
+    "message": "Home"
+  },
+  "activeDownloads": {
+    "message": "DOWNLOAD"
+  },
+  "noDownloads": {
+    "message": "Nessun download presente. I file scaricati o gli URL incollati appariranno qui."
+  },
+  "mediaSnifferTitle": {
+    "message": "MEDIA SNIFFER"
+  },
+  "mediaSnifferOffNote": {
+    "message": "Disattivato di default per la privacy. Attivalo per rilevare flussi video non DRM nella scheda attiva."
+  },
+  "mediaSnifferEmpty": {
+    "message": "Nessun flusso non DRM rilevato in questa scheda. Avvia la riproduzione o ricarica la pagina."
+  },
+  "mediaSnifferYoutubeBlocked": {
+    "message": "Il rilevamento su YouTube è disabilitato nella build Chrome Web Store per conformità alle policy."
+  },
+  "enableSniffer": {
+    "message": "Attiva Sniffer"
+  },
+  "disableSniffer": {
+    "message": "Disattiva"
+  },
+  "tosTitle": {
+    "message": "Termini d'Uso e Disclaimer Legale"
+  },
+  "tosBody": {
+    "message": "Dloader è uno strumento tecnico neutrale per la gestione della banda e il download di contenuti autorizzati, di pubblico dominio o con licenze libere (es. Creative Commons, ISO Linux). Usandolo accetti di non violare il diritto d'autore (Legge 633/1941, Direttiva UE 2019/790) né i Termini di Servizio di terzi, e di non aggirare mai protezioni DRM. Tutti i dati restano al 100% in locale (GDPR UE 2016/679)."
+  },
+  "tosAcceptBtn": {
+    "message": "Ho compreso e accetto"
+  },
+  "onboardingTitle": {
+    "message": "Fissa Dloader e nascondi l'icona nativa"
+  },
+  "onboardingDesc": {
+    "message": "Suggerimento: fissa l'icona di Dloader nella barra degli strumenti e nascondi il pulsante Download nativo per un'integrazione ottimale."
+  },
+  "dismissBtn": {
+    "message": "Capito"
+  },
+  "settingLanguage": {
+    "message": "Lingua"
+  },
+  "settingLanguageDesc": {
+    "message": "Scegli la lingua dell'interfaccia"
+  },
+  "settingIntercept": {
+    "message": "Intercetta download del browser"
+  },
+  "settingInterceptDesc": {
+    "message": "Prendi automaticamente in carico i download avviati dal browser"
+  },
+  "settingShelf": {
+    "message": "Nascondi barra download nativa"
+  },
+  "settingShelfDesc": {
+    "message": "Disabilita la barra/popup nativa dove supportato dal browser"
+  },
+  "settingSniffer": {
+    "message": "Media Sniffer (opt-in)"
+  },
+  "settingSnifferDesc": {
+    "message": "Ispeziona gli header di rete della scheda per flussi video non DRM"
+  },
+  "settingConnections": {
+    "message": "Connessioni parallele"
+  },
+  "settingConnectionsDesc": {
+    "message": "Segmenti HTTP Range per singolo download (1-16)"
+  },
+  "settingStopSeeding": {
+    "message": "Interrompi seeding al 100%"
+  },
+  "settingStopSeedingDesc": {
+    "message": "Modalità solo download dopo il completamento del torrent"
+  },
+  "settingUploadLimit": {
+    "message": "Limite upload torrent (KB/s)"
+  },
+  "settingUploadLimitDesc": {
+    "message": "Banda massima in upload durante il trasferimento torrent"
+  },
+  "clearCompleted": {
+    "message": "Pulisci completati"
+  },
+  "pause": {
+    "message": "Pausa"
+  },
+  "resume": {
+    "message": "Riprendi"
+  },
+  "cancel": {
+    "message": "Annulla"
+  },
+  "remove": {
+    "message": "Rimuovi"
+  },
+  "download": {
+    "message": "Scarica"
+  },
+  "dropTorrent": {
+    "message": "Trascina un file .torrent qui o clicca per selezionarlo"
+  }
+}

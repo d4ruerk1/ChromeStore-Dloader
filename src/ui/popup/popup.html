@@ -1,0 +1,187 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dloader</title>
+  <link rel="stylesheet" href="../shared/theme.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header id="header">
+    <img src="../../icons/icon32.png" alt="Dloader" width="28" height="28" class="logo">
+    <h1 class="brand-title">Dloader</h1>
+    <div class="header-actions">
+      <button id="dashboardBtn" class="icon-btn" type="button" data-i18n-title="openDashboard" title="Open Dashboard" aria-label="Open Dashboard">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="9" rx="1.5"/>
+          <rect x="14" y="3" width="7" height="5" rx="1.5"/>
+          <rect x="14" y="12" width="7" height="9" rx="1.5"/>
+          <rect x="3" y="16" width="7" height="5" rx="1.5"/>
+        </svg>
+      </button>
+      <button id="settingsBtn" class="icon-btn" type="button" data-i18n-title="settingsTitle" title="Settings" aria-label="Settings">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+      <button id="homeBtn" class="icon-btn" type="button" data-i18n-title="homeTitle" title="Home" aria-label="Home" hidden>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+          <polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- First-run Legal Disclaimer & ToS Gate -->
+  <section id="tosCard" class="card tos-card" hidden>
+    <div class="tos-head">
+      <img src="../../icons/icon48.png" alt="Dloader" width="38" height="38" class="logo">
+      <div>
+        <h2 data-i18n="tosTitle">Terms of Use & Legal Disclaimer</h2>
+      </div>
+    </div>
+    <p class="tos-body" data-i18n="tosBody"></p>
+    <button id="acceptTosBtn" class="btn-primary full-btn" type="button" data-i18n="tosAcceptBtn">I Understand & Accept</button>
+  </section>
+
+  <!-- Main Popup View -->
+  <main id="mainView">
+    <!-- Onboarding Banner -->
+    <div id="onboardingBanner" class="note-box accent onboarding-box" hidden>
+      <div class="note-box-text">
+        <strong data-i18n="onboardingTitle">Pin Dloader & Hide Native Icon</strong><br>
+        <span data-i18n="onboardingDesc"></span>
+      </div>
+      <button id="dismissOnboardingBtn" class="btn-ghost slim-btn" type="button" data-i18n="dismissBtn">Got it</button>
+    </div>
+
+    <!-- Quick Add Bar -->
+    <section class="card quick-add-card">
+      <form id="addForm" class="add-row">
+        <input id="urlInput" class="text-input" type="text" data-i18n-placeholder="addUrlPlaceholder" placeholder="Paste HTTP/HTTPS URL or magnet:? link...">
+        <button id="addBtn" class="btn-primary" type="submit" data-i18n="addBtn">Add</button>
+      </form>
+      <p id="addError" class="error-line" hidden></p>
+    </section>
+
+    <!-- Active & Recent Downloads Card -->
+    <section class="card">
+      <div class="row">
+        <div class="section-title-wrap">
+          <svg class="section-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <h2 data-i18n="activeDownloads">DOWNLOADS</h2>
+        </div>
+        <button id="clearDoneBtn" class="link-btn" type="button" data-i18n="clearCompleted">Clear finished</button>
+      </div>
+      <div id="downloadsList" class="downloads-list"></div>
+      <p id="emptyDownloads" class="empty-note" data-i18n="noDownloads"></p>
+    </section>
+
+    <!-- Media Sniffer Quick Card -->
+    <section class="card">
+      <div class="row">
+        <div class="section-title-wrap">
+          <svg class="section-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="23 7 16 12 23 17 23 7"/>
+            <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+          </svg>
+          <h2 data-i18n="mediaSnifferTitle">MEDIA SNIFFER</h2>
+        </div>
+        <input id="quickSnifferToggle" class="toggle-switch" type="checkbox" aria-label="Toggle Media Sniffer">
+      </div>
+      <p id="snifferStatusNote" class="empty-note"></p>
+      <div id="mediaList" class="media-list"></div>
+    </section>
+  </main>
+
+  <!-- Settings View (matching C.V. popup settings layout) -->
+  <section id="settingsView" hidden>
+    <div class="settings-card">
+      <div class="setting-row">
+        <div class="setting-text">
+          <span class="setting-title" data-i18n="settingLanguage">Language</span>
+          <span class="setting-desc" data-i18n="settingLanguageDesc">Choose the interface language</span>
+        </div>
+        <div class="setting-select-wrap">
+          <select id="langSelect" class="setting-select" aria-label="Language">
+            <option value="auto">Auto</option>
+            <option value="it">Italiano</option>
+            <option value="en">English</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="setting-divider"></div>
+
+      <div class="setting-row">
+        <div class="setting-text">
+          <span class="setting-title" data-i18n="settingIntercept">Intercept browser downloads</span>
+          <span class="setting-desc" data-i18n="settingInterceptDesc">Automatically capture browser downloads</span>
+        </div>
+        <input id="optIntercept" class="toggle-switch" type="checkbox">
+      </div>
+
+      <div class="setting-divider"></div>
+
+      <div class="setting-row">
+        <div class="setting-text">
+          <span class="setting-title" data-i18n="settingShelf">Hide native download shelf</span>
+          <span class="setting-desc" data-i18n="settingShelfDesc">Suppress native bar where supported</span>
+        </div>
+        <input id="optShelf" class="toggle-switch" type="checkbox">
+      </div>
+
+      <div class="setting-divider"></div>
+
+      <div class="setting-row">
+        <div class="setting-text">
+          <span class="setting-title" data-i18n="settingSniffer">Media Sniffer (opt-in)</span>
+          <span class="setting-desc" data-i18n="settingSnifferDesc">Inspect tab network headers for non-DRM streams</span>
+        </div>
+        <input id="optSniffer" class="toggle-switch" type="checkbox">
+      </div>
+
+      <div class="setting-divider"></div>
+
+      <div class="setting-row column-row">
+        <div class="setting-text">
+          <span class="setting-title" data-i18n="settingConnections">Parallel connections</span>
+          <span class="setting-desc" data-i18n="settingConnectionsDesc">HTTP Range segments per download</span>
+        </div>
+        <div id="connChips" class="chips conn-chips">
+          <button type="button" data-conn="2">2</button>
+          <button type="button" data-conn="4">4</button>
+          <button type="button" data-conn="8">8</button>
+          <button type="button" data-conn="16">16</button>
+        </div>
+      </div>
+
+      <div class="setting-divider"></div>
+
+      <div class="setting-row">
+        <div class="setting-text">
+          <span class="setting-title" data-i18n="settingStopSeeding">Stop seeding at 100%</span>
+          <span class="setting-desc" data-i18n="settingStopSeedingDesc">Download-only post-completion</span>
+        </div>
+        <input id="optStopSeeding" class="toggle-switch" type="checkbox">
+      </div>
+    </div>
+
+    <div class="settings-footer">
+      <div class="author-row">
+        by <a class="author-link" href="https://github.com/d4ruerk1" target="_blank" rel="noopener noreferrer">d4ruerk1</a>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;"><span class="ver-pill">GPL-3.0</span><span class="ver-pill" id="verPill">v1.0.0</span></div>
+    </div>
+  </section>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

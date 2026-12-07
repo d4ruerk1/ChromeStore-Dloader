@@ -1,0 +1,134 @@
+body {
+  width: 360px;
+  min-width: 320px;
+  max-width: 380px;
+  padding: 14px 14px 12px;
+  user-select: none;
+  overflow-x: hidden;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 0 2px;
+}
+
+header .brand-title {
+  flex: 1;
+}
+
+.header-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.tos-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.tos-body {
+  font-size: 11.5px;
+  color: var(--mut);
+  line-height: 1.45;
+  margin-bottom: 12px;
+}
+
+.full-btn {
+  width: 100%;
+}
+
+.onboarding-box {
+  margin-bottom: 12px;
+  align-items: center;
+}
+
+.slim-btn {
+  padding: 5px 10px;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.quick-add-card {
+  padding: 10px;
+}
+
+.add-row {
+  display: flex;
+  gap: 8px;
+}
+
+.error-line {
+  font-size: 11px;
+  color: var(--warn);
+  margin-top: 6px;
+}
+
+.link-btn {
+  border: none;
+  background: transparent;
+  color: var(--mut);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.link-btn:hover {
+  color: var(--acc);
+}
+
+.downloads-list {
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.empty-note {
+  font-size: 11.5px;
+  color: var(--mut);
+  line-height: 1.4;
+}
+
+.media-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  max-height: 140px;
+  overflow-y: auto;
+}
+
+.media-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--card2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 7px 10px;
+}
+
+.media-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+}
+
+.column-row {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.conn-chips {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}

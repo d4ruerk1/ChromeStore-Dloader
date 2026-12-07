@@ -1,0 +1,207 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dloader — Dashboard</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="../../icons/icon32.png">
+  <link rel="stylesheet" href="../shared/theme.css">
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <img src="../../icons/icon48.png" alt="Dloader" width="40" height="40" class="logo">
+        <div>
+          <div class="brand-title">Dloader</div>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:2px;"><span class="ver-pill" id="dashVerPill">v1.0.0</span><span class="ver-pill">GPL-3.0</span></div>
+        </div>
+      </div>
+
+      <nav class="nav-list" role="tablist">
+        <button class="nav-btn active" data-tab="downloads" type="button" data-i18n="tabDownloads">Downloads</button>
+        <button class="nav-btn" data-tab="torrent" type="button" data-i18n="tabTorrent">BitTorrent</button>
+        <button class="nav-btn" data-tab="media" type="button" data-i18n="tabMedia">Media Sniffer</button>
+        <button class="nav-btn" data-tab="settings" type="button" data-i18n="tabSettings">Settings &amp; Legal</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span class="author-row">by <a class="author-link" href="https://github.com/d4ruerk1" target="_blank" rel="noopener noreferrer">d4ruerk1</a></span>
+      </div>
+    </aside>
+
+    <main class="content">
+      <!-- First-run ToS Gate -->
+      <section id="dashTosCard" class="card" hidden>
+        <div class="row">
+          <h2 data-i18n="tosTitle">Terms of Use & Legal Disclaimer</h2>
+        </div>
+        <p class="tos-text" data-i18n="tosBody"></p>
+        <button id="dashAcceptTosBtn" class="btn-primary" type="button" data-i18n="tosAcceptBtn">I Understand & Accept</button>
+      </section>
+
+      <!-- Tab: Downloads -->
+      <section id="tab-downloads" class="tab-panel">
+        <div class="card">
+          <form id="dashAddForm" class="dash-add-form">
+            <input id="dashUrlInput" class="text-input" type="text" data-i18n-placeholder="addUrlPlaceholder" placeholder="Paste HTTP/HTTPS URL or magnet:? link...">
+            <button class="btn-primary" type="submit" data-i18n="addBtn">Add</button>
+          </form>
+          <p id="dashAddErr" class="err-msg" hidden></p>
+          <div class="filter-bar">
+            <div id="filterChips" class="chips">
+              <button type="button" class="on" data-filter="all">All</button>
+              <button type="button" data-filter="active">Active</button>
+              <button type="button" data-filter="completed">Completed</button>
+            </div>
+            <button id="dashClearBtn" class="btn-ghost" type="button" data-i18n="clearCompleted">Clear finished</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row">
+            <h2 data-i18n="activeDownloads">DOWNLOADS</h2>
+            <span id="dashCountLabel" class="muted-label">0</span>
+          </div>
+          <div id="dashDownloadsList"></div>
+          <p id="dashEmptyMsg" class="muted-label" data-i18n="noDownloads"></p>
+        </div>
+      </section>
+
+      <!-- Tab: BitTorrent -->
+      <section id="tab-torrent" class="tab-panel" hidden>
+        <div class="card">
+          <div class="row">
+            <h2>Magnet &amp; .torrent</h2>
+            <span class="dl-badge">WebRTC · WSS · BEP 19</span>
+          </div>
+          <form id="magnetForm" class="dash-add-form">
+            <input id="magnetInput" class="text-input" type="text" placeholder="magnet:?xt=urn:btih:...">
+            <button class="btn-primary" type="submit" data-i18n="addBtn">Add</button>
+          </form>
+          <label id="torrentDropZone" class="drop-zone">
+            <input id="torrentFileInput" type="file" accept=".torrent,application/x-bittorrent" hidden>
+            <span data-i18n="dropTorrent">Drop a .torrent file here or click to browse</span>
+          </label>
+          <p id="torrentErr" class="err-msg" hidden></p>
+        </div>
+
+        <div class="card">
+          <div class="row">
+            <h2>Active Torrents</h2>
+          </div>
+          <div id="dashTorrentList"></div>
+          <p id="dashTorrentEmpty" class="muted-label">No BitTorrent transfers in queue.</p>
+        </div>
+      </section>
+
+      <!-- Tab: Media Sniffer -->
+      <section id="tab-media" class="tab-panel" hidden>
+        <div class="card">
+          <div class="row">
+            <h2 data-i18n="mediaSnifferTitle">MEDIA SNIFFER</h2>
+            <input id="dashSnifferToggle" class="toggle-switch" type="checkbox">
+          </div>
+          <p class="muted-label" data-i18n="mediaSnifferOffNote"></p>
+          <div id="storeNotice" class="note-box warn" style="margin-top: 10px;" hidden>
+            <span class="note-box-text" data-i18n="mediaSnifferYoutubeBlocked"></span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="row">
+            <h2>Detected Streams (Open Tabs)</h2>
+            <button id="refreshMediaBtn" class="btn-ghost" type="button">Refresh</button>
+          </div>
+          <div id="dashMediaList"></div>
+          <p id="dashMediaEmpty" class="muted-label" data-i18n="mediaSnifferEmpty"></p>
+        </div>
+      </section>
+
+      <!-- Tab: Settings & Legal -->
+      <section id="tab-settings" class="tab-panel" hidden>
+        <div class="settings-card">
+          <div class="setting-row">
+            <div class="setting-text">
+              <span class="setting-title" data-i18n="settingLanguage">Language</span>
+              <span class="setting-desc" data-i18n="settingLanguageDesc"></span>
+            </div>
+            <div class="setting-select-wrap">
+              <select id="dLang" class="setting-select">
+                <option value="auto">Auto</option>
+                <option value="it">Italiano</option>
+                <option value="en">English</option>
+              </select>
+            </div>
+          </div>
+          <div class="setting-divider"></div>
+          <div class="setting-row">
+            <div class="setting-text">
+              <span class="setting-title" data-i18n="settingIntercept">Intercept browser downloads</span>
+              <span class="setting-desc" data-i18n="settingInterceptDesc"></span>
+            </div>
+            <input id="dIntercept" class="toggle-switch" type="checkbox">
+          </div>
+          <div class="setting-divider"></div>
+          <div class="setting-row">
+            <div class="setting-text">
+              <span class="setting-title" data-i18n="settingShelf">Hide native download shelf</span>
+              <span class="setting-desc" data-i18n="settingShelfDesc"></span>
+            </div>
+            <input id="dShelf" class="toggle-switch" type="checkbox">
+          </div>
+          <div class="setting-divider"></div>
+          <div class="setting-row">
+            <div class="setting-text">
+              <span class="setting-title" data-i18n="settingSniffer">Media Sniffer (opt-in)</span>
+              <span class="setting-desc" data-i18n="settingSnifferDesc"></span>
+            </div>
+            <input id="dSniffer" class="toggle-switch" type="checkbox">
+          </div>
+          <div class="setting-divider"></div>
+          <div class="setting-row">
+            <div class="setting-text">
+              <span class="setting-title" data-i18n="settingConnections">Parallel connections</span>
+              <span class="setting-desc" data-i18n="settingConnectionsDesc"></span>
+            </div>
+            <div id="dConnChips" class="chips">
+              <button type="button" data-conn="2">2</button>
+              <button type="button" data-conn="4">4</button>
+              <button type="button" data-conn="8">8</button>
+              <button type="button" data-conn="16">16</button>
+            </div>
+          </div>
+          <div class="setting-divider"></div>
+          <div class="setting-row">
+            <div class="setting-text">
+              <span class="setting-title" data-i18n="settingStopSeeding">Stop seeding at 100%</span>
+              <span class="setting-desc" data-i18n="settingStopSeedingDesc"></span>
+            </div>
+            <input id="dStopSeeding" class="toggle-switch" type="checkbox">
+          </div>
+          <div class="setting-divider"></div>
+          <div class="setting-row">
+            <div class="setting-text">
+              <span class="setting-title" data-i18n="settingUploadLimit">Torrent upload cap (KB/s)</span>
+              <span class="setting-desc" data-i18n="settingUploadLimitDesc"></span>
+            </div>
+            <input id="dUploadLimit" class="text-input num-input" type="number" min="0" max="10000" step="5">
+          </div>
+        </div>
+
+        <div class="card" style="margin-top: 12px;">
+          <div class="row">
+            <h2 data-i18n="tosTitle">Terms of Use &amp; Legal Disclaimer</h2>
+          </div>
+          <p class="tos-text" data-i18n="tosBody"></p>
+          <div class="note-box accent">
+            <span class="note-box-text" data-i18n="onboardingDesc"></span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="dashboard.js"></script>
+</body>
+</html>
