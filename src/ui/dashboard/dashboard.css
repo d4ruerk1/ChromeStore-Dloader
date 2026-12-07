@@ -1,0 +1,134 @@
+.shell {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  min-height: 100vh;
+}
+
+.sidebar {
+  background: var(--card);
+  border-right: 1px solid var(--line);
+  padding: 20px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 6px;
+}
+
+.nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.nav-btn {
+  text-align: left;
+  background: transparent;
+  color: var(--mut);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+.nav-btn:hover {
+  background: var(--card2);
+  color: var(--fg);
+}
+.nav-btn.active {
+  background: var(--acc-glow);
+  color: var(--acc2);
+  border-color: rgba(158, 140, 252, 0.35);
+}
+
+.sidebar-footer {
+  padding: 8px 6px 0;
+  border-top: 1px solid var(--line);
+}
+
+.content {
+  padding: 24px 28px;
+  max-width: 960px;
+  width: 100%;
+}
+
+.dash-add-form {
+  display: flex;
+  gap: 10px;
+}
+
+.filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+  gap: 10px;
+}
+
+.muted-label {
+  font-size: 12px;
+  color: var(--mut);
+  line-height: 1.45;
+}
+
+.err-msg {
+  font-size: 12px;
+  color: var(--warn);
+  margin-top: 8px;
+}
+
+.tos-text {
+  font-size: 12.5px;
+  color: var(--mut);
+  line-height: 1.55;
+  margin-bottom: 12px;
+}
+
+.drop-zone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 12px;
+  padding: 22px;
+  border-radius: 14px;
+  border: 1.5px dashed var(--chip-border);
+  background: var(--card2);
+  color: var(--mut);
+  font-weight: 600;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+}
+.drop-zone:hover,
+.drop-zone.dragover {
+  border-color: var(--acc);
+  color: var(--acc2);
+  background: var(--acc-glow);
+}
+
+.num-input {
+  width: 90px;
+  text-align: right;
+}
+
+@media (max-width: 720px) {
+  .shell {
+    grid-template-columns: 1fr;
+  }
+  .sidebar {
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+  }
+  .nav-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}

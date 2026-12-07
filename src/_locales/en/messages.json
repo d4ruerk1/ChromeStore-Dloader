@@ -1,0 +1,140 @@
+{
+  "extName": {
+    "message": "Dloader"
+  },
+  "extDescription": {
+    "message": "Advanced cross-browser download manager with multi-connection HTTP/HTTPS engine, pure-JS BitTorrent/Magnet support, and opt-in media stream detector."
+  },
+  "tabDownloads": {
+    "message": "Downloads"
+  },
+  "tabTorrent": {
+    "message": "BitTorrent"
+  },
+  "tabMedia": {
+    "message": "Media Sniffer"
+  },
+  "tabSettings": {
+    "message": "Settings"
+  },
+  "addUrlPlaceholder": {
+    "message": "Paste HTTP/HTTPS URL or magnet:? link..."
+  },
+  "addBtn": {
+    "message": "Add"
+  },
+  "openDashboard": {
+    "message": "Open Dashboard"
+  },
+  "settingsTitle": {
+    "message": "Settings"
+  },
+  "homeTitle": {
+    "message": "Home"
+  },
+  "activeDownloads": {
+    "message": "DOWNLOADS"
+  },
+  "noDownloads": {
+    "message": "No downloads yet. Browser downloads or pasted links will appear here."
+  },
+  "mediaSnifferTitle": {
+    "message": "MEDIA SNIFFER"
+  },
+  "mediaSnifferOffNote": {
+    "message": "Disabled by default for privacy. Enable to inspect non-DRM video streams in the active tab."
+  },
+  "mediaSnifferEmpty": {
+    "message": "No non-DRM streams detected in this tab yet. Play or reload the media."
+  },
+  "mediaSnifferYoutubeBlocked": {
+    "message": "YouTube detection is disabled in the Chrome Web Store build to comply with store policies."
+  },
+  "enableSniffer": {
+    "message": "Enable Sniffer"
+  },
+  "disableSniffer": {
+    "message": "Disable"
+  },
+  "tosTitle": {
+    "message": "Terms of Use & Legal Disclaimer"
+  },
+  "tosBody": {
+    "message": "Dloader is a neutral technical tool for bandwidth management and downloading authorized, public-domain, or openly licensed content (e.g., Creative Commons, Linux ISOs). By using Dloader, you agree not to infringe copyright (Italian Law 633/1941, EU Directive 2019/790) or third-party Terms of Service, and never to circumvent DRM protections. All data stays 100% local (GDPR EU 2016/679)."
+  },
+  "tosAcceptBtn": {
+    "message": "I Understand & Accept"
+  },
+  "onboardingTitle": {
+    "message": "Pin Dloader & Hide Native Icon"
+  },
+  "onboardingDesc": {
+    "message": "Tip: Pin Dloader to your browser toolbar and hide the native download button for a seamless replacement."
+  },
+  "dismissBtn": {
+    "message": "Got it"
+  },
+  "settingLanguage": {
+    "message": "Language"
+  },
+  "settingLanguageDesc": {
+    "message": "Choose the interface language"
+  },
+  "settingIntercept": {
+    "message": "Intercept browser downloads"
+  },
+  "settingInterceptDesc": {
+    "message": "Automatically capture browser downloads with Dloader"
+  },
+  "settingShelf": {
+    "message": "Hide native download shelf"
+  },
+  "settingShelfDesc": {
+    "message": "Suppress native bottom bar / popup where supported"
+  },
+  "settingSniffer": {
+    "message": "Media Sniffer (opt-in)"
+  },
+  "settingSnifferDesc": {
+    "message": "Inspect tab network headers for non-DRM video streams"
+  },
+  "settingConnections": {
+    "message": "Parallel connections"
+  },
+  "settingConnectionsDesc": {
+    "message": "HTTP Range segments per download (1-16)"
+  },
+  "settingStopSeeding": {
+    "message": "Stop seeding at 100%"
+  },
+  "settingStopSeedingDesc": {
+    "message": "Switch torrents to download-only post-completion"
+  },
+  "settingUploadLimit": {
+    "message": "Torrent upload cap (KB/s)"
+  },
+  "settingUploadLimitDesc": {
+    "message": "Max upload bandwidth during torrent transfer"
+  },
+  "clearCompleted": {
+    "message": "Clear finished"
+  },
+  "pause": {
+    "message": "Pause"
+  },
+  "resume": {
+    "message": "Resume"
+  },
+  "cancel": {
+    "message": "Cancel"
+  },
+  "remove": {
+    "message": "Remove"
+  },
+  "download": {
+    "message": "Download"
+  },
+  "dropTorrent": {
+    "message": "Drop a .torrent file here or click to browse"
+  }
+}
