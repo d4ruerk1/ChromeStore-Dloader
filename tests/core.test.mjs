@@ -1,18 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 
-import { isUrlAllowedForMedia, detectDrmInManifest } from '../src/utils/compliance-filter.js';
-import { parseHlsManifest, parseDashManifest } from '../src/utils/muxer.js';
-import { parseMagnetUri, decodeBencode, parseTorrentFile } from '../src/background/torrent-manager.js';
-import { DEFAULT_SETTINGS } from '../src/utils/storage.js';
-import { resolveFilename } from '../src/background/download-engine.js';
+import { isUrlAllowedForMedia, detectDrmInManifest } from '../utils/compliance-filter.js';
+import { parseHlsManifest, parseDashManifest } from '../utils/muxer.js';
+import { parseMagnetUri, decodeBencode, parseTorrentFile } from '../background/torrent-manager.js';
+import { DEFAULT_SETTINGS, normalizeSpeedLimit, normalizeConnectionsMode, enqueueStorageOp } from '../utils/storage.js';
+import { resolveFilename, computeAutoConnections } from '../background/download-engine.js';
+import { getMediaDedupeKey, choosePreferredMedia } from '../background/media-sniffer.js';
 
 test('DEFAULT_SETTINGS enforces privacy-by-default & ToS gate', () => {
   assert.equal(DEFAULT_SETTINGS.isMediaSnifferEnabled, false);
   assert.equal(DEFAULT_SETTINGS.tosAccepted, false);
   assert.equal(DEFAULT_SETTINGS.isInterceptionEnabled, true);
   assert.equal(DEFAULT_SETTINGS.torrentStopSeedingOnComplete, true);
+  assert.equal(DEFAULT_SETTINGS.connectionsMode, 'auto');
+  assert.equal(DEFAULT_SETTINGS.downloadLimitKbps, 0);
+  assert.equal(DEFAULT_SETTINGS.torrentMaxUploadKbps, 0);
 });
 
 test('compliance-filter blocks YouTube on chrome build and allows on firefox build', () => {
@@ -125,4 +130,75 @@ test('download-engine resolves sanitized filenames from Content-Disposition and 
     resolveFilename('https://example.org/path/archive.tar.gz?token=abc'),
     'archive.tar.gz'
   );
+});
+
+test('media-sniffer deduplicates same-ID DASH/MP4 and query-variant streams', () => {
+  const dashUrl = 'https://cdn.example.org/media/01ff7da1-9b1f-4402-a3ab.mpd?token=1';
+  const mp4Url = 'https://cdn.example.org/media/01ff7da1-9b1f-4402-a3ab.mp4?token=2';
+  assert.equal(getMediaDedupeKey(dashUrl), getMediaDedupeKey(mp4Url));
+
+  const dashItem = { url: dashUrl, kind: 'dash', sizeBytes: 4096 };
+  const mp4Item = { url: mp4Url, kind: 'mp4', sizeBytes: 10485760 };
+  assert.equal(choosePreferredMedia(dashItem, mp4Item).kind, 'mp4');
+  assert.equal(choosePreferredMedia(mp4Item, dashItem).kind, 'mp4');
+
+  const largerMp4 = { url: mp4Url, kind: 'mp4', sizeBytes: 20971520 };
+  assert.equal(choosePreferredMedia(mp4Item, largerMp4).sizeBytes, 20971520);
+});
+
+test('computeAutoConnections scales dynamically from 1 to 16 and normalizeSpeedLimit handles Auto', () => {
+  assert.equal(computeAutoConnections(0), 1);
+  assert.equal(computeAutoConnections(100 * 1024), 1);
+  assert.equal(computeAutoConnections(512 * 1024), 2);
+  assert.equal(computeAutoConnections(5 * 1024 * 1024), 4);
+  assert.equal(computeAutoConnections(25 * 1024 * 1024), 8);
+  assert.equal(computeAutoConnections(100 * 1024 * 1024), 12);
+  assert.equal(computeAutoConnections(500 * 1024 * 1024), 16);
+
+  assert.equal(normalizeSpeedLimit(-50), 0);
+  assert.equal(normalizeSpeedLimit(0), 0);
+  assert.equal(normalizeSpeedLimit('auto'), 0);
+  assert.equal(normalizeSpeedLimit(250), 250);
+
+  assert.equal(normalizeConnectionsMode('auto'), 'auto');
+  assert.equal(normalizeConnectionsMode(4), 4);
+  assert.equal(normalizeConnectionsMode(8), 8);
+  assert.equal(normalizeConnectionsMode(12), 12);
+  assert.equal(normalizeConnectionsMode(99), 'auto');
+});
+
+test('enqueueStorageOp serializes concurrent async operations in order', async () => {
+  const order = [];
+  await Promise.all([
+    enqueueStorageOp(async () => {
+      await new Promise((r) => setTimeout(r, 15));
+      order.push(1);
+    }),
+    enqueueStorageOp(async () => {
+      order.push(2);
+    }),
+    enqueueStorageOp(async () => {
+      order.push(3);
+    })
+  ]);
+  assert.deepEqual(order, [1, 2, 3]);
+});
+
+test('Chrome and Firefox manifests validate cleanly and reference existing files', () => {
+  const chromeManifest = JSON.parse(fs.readFileSync(new URL('../manifest.json', import.meta.url), 'utf8'));
+  const firefoxManifest = JSON.parse(fs.readFileSync(new URL('../manifest.firefox.json', import.meta.url), 'utf8'));
+
+  assert.equal(chromeManifest.manifest_version, 3);
+  assert.equal(chromeManifest.version, '1.0.1');
+  assert.ok(chromeManifest.permissions.includes('downloads.ui'));
+  assert.ok(chromeManifest.permissions.includes('offscreen'));
+  assert.equal(chromeManifest.chrome_url_overrides.downloads, 'ui/dashboard/dashboard.html');
+  assert.ok(fs.existsSync(new URL(`../${chromeManifest.background.service_worker}`, import.meta.url)));
+
+  assert.equal(firefoxManifest.manifest_version, 3);
+  assert.equal(firefoxManifest.version, '1.0.1');
+  assert.ok(!firefoxManifest.permissions.includes('offscreen'));
+  assert.ok(!firefoxManifest.permissions.includes('downloads.ui'));
+  assert.deepEqual(firefoxManifest.browser_specific_settings.gecko.data_collection_permissions.required, ['none']);
+  assert.ok(fs.existsSync(new URL(`../${firefoxManifest.background.scripts[0]}`, import.meta.url)));
 });

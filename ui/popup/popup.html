@@ -12,14 +12,6 @@
     <img src="../../icons/icon32.png" alt="Dloader" width="28" height="28" class="logo">
     <h1 class="brand-title">Dloader</h1>
     <div class="header-actions">
-      <button id="dashboardBtn" class="icon-btn" type="button" data-i18n-title="openDashboard" title="Open Dashboard" aria-label="Open Dashboard">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="3" width="7" height="9" rx="1.5"/>
-          <rect x="14" y="3" width="7" height="5" rx="1.5"/>
-          <rect x="14" y="12" width="7" height="9" rx="1.5"/>
-          <rect x="3" y="16" width="7" height="5" rx="1.5"/>
-        </svg>
-      </button>
       <button id="settingsBtn" class="icon-btn" type="button" data-i18n-title="settingsTitle" title="Settings" aria-label="Settings">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="3"/>
@@ -30,6 +22,15 @@
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
           <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
           <polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+      </button>
+      <button id="coffeeBtn" class="icon-btn coffee-btn" type="button" data-i18n-title="coffeeTitle" title="Support on Ko-fi" aria-label="Support on Ko-fi">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8h1a4 4 0 0 1 0 8h-1"/>
+          <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/>
+          <line x1="6" y1="1" x2="6" y2="4"/>
+          <line x1="10" y1="1" x2="10" y2="4"/>
+          <line x1="14" y1="1" x2="14" y2="4"/>
         </svg>
       </button>
     </div>
@@ -49,26 +50,23 @@
 
   <!-- Main Popup View -->
   <main id="mainView">
-    <!-- Onboarding Banner -->
-    <div id="onboardingBanner" class="note-box accent onboarding-box" hidden>
-      <div class="note-box-text">
-        <strong data-i18n="onboardingTitle">Pin Dloader & Hide Native Icon</strong><br>
-        <span data-i18n="onboardingDesc"></span>
+    <!-- Top Section: Media Sniffer (visible ONLY when enabled in Settings) -->
+    <section id="mediaSection" class="card" hidden>
+      <div class="row">
+        <div class="section-title-wrap">
+          <svg class="section-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="23 7 16 12 23 17 23 7"/>
+            <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+          </svg>
+          <h2 data-i18n="mediaSnifferTitle">MEDIA SNIFFER</h2>
+        </div>
       </div>
-      <button id="dismissOnboardingBtn" class="btn-ghost slim-btn" type="button" data-i18n="dismissBtn">Got it</button>
-    </div>
-
-    <!-- Quick Add Bar -->
-    <section class="card quick-add-card">
-      <form id="addForm" class="add-row">
-        <input id="urlInput" class="text-input" type="text" data-i18n-placeholder="addUrlPlaceholder" placeholder="Paste HTTP/HTTPS URL or magnet:? link...">
-        <button id="addBtn" class="btn-primary" type="submit" data-i18n="addBtn">Add</button>
-      </form>
-      <p id="addError" class="error-line" hidden></p>
+      <p id="snifferStatusNote" class="empty-note"></p>
+      <div id="mediaList" class="media-list"></div>
     </section>
 
-    <!-- Active & Recent Downloads Card -->
-    <section class="card">
+    <!-- Bottom Section: Active & Finished Downloads -->
+    <section id="downloadsSection" class="card">
       <div class="row">
         <div class="section-title-wrap">
           <svg class="section-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -83,26 +81,28 @@
       <div id="downloadsList" class="downloads-list"></div>
       <p id="emptyDownloads" class="empty-note" data-i18n="noDownloads"></p>
     </section>
-
-    <!-- Media Sniffer Quick Card -->
-    <section class="card">
-      <div class="row">
-        <div class="section-title-wrap">
-          <svg class="section-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="23 7 16 12 23 17 23 7"/>
-            <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
-          </svg>
-          <h2 data-i18n="mediaSnifferTitle">MEDIA SNIFFER</h2>
-        </div>
-        <input id="quickSnifferToggle" class="toggle-switch" type="checkbox" aria-label="Toggle Media Sniffer">
-      </div>
-      <p id="snifferStatusNote" class="empty-note"></p>
-      <div id="mediaList" class="media-list"></div>
-    </section>
   </main>
 
-  <!-- Settings View (matching C.V. popup settings layout) -->
+  <!-- Settings View (integrated with Add Link / BitTorrent & full options) -->
   <section id="settingsView" hidden>
+    <!-- Manual Add URL / Magnet (in Settings) -->
+    <section class="card manual-add-card">
+      <div class="row">
+        <div class="section-title-wrap">
+          <svg class="section-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+          </svg>
+          <h2 data-i18n="manualAddTitle">ADD LINK OR TORRENT</h2>
+        </div>
+      </div>
+      <form id="addForm" class="add-row">
+        <input id="urlInput" class="text-input" type="text" data-i18n-placeholder="addUrlPlaceholder" placeholder="Paste HTTP/HTTPS URL or magnet:? link...">
+        <button id="addBtn" class="btn-primary" type="submit" data-i18n="addBtn">Add</button>
+      </form>
+      <p id="addError" class="error-line" hidden></p>
+    </section>
+
     <div class="settings-card">
       <div class="setting-row">
         <div class="setting-text">
@@ -156,10 +156,10 @@
           <span class="setting-desc" data-i18n="settingConnectionsDesc">HTTP Range segments per download</span>
         </div>
         <div id="connChips" class="chips conn-chips">
-          <button type="button" data-conn="2">2</button>
+          <button type="button" data-conn="auto" data-i18n="autoLabel">Auto</button>
           <button type="button" data-conn="4">4</button>
           <button type="button" data-conn="8">8</button>
-          <button type="button" data-conn="16">16</button>
+          <button type="button" data-conn="12">12</button>
         </div>
       </div>
 
@@ -167,18 +167,36 @@
 
       <div class="setting-row">
         <div class="setting-text">
-          <span class="setting-title" data-i18n="settingStopSeeding">Stop seeding at 100%</span>
-          <span class="setting-desc" data-i18n="settingStopSeedingDesc">Download-only post-completion</span>
+          <span class="setting-title" data-i18n="settingDownloadLimit">Download limit (KB/s)</span>
+          <span class="setting-desc" data-i18n="settingDownloadLimitDesc">Below 0 switches to adaptive Auto</span>
         </div>
-        <input id="optStopSeeding" class="toggle-switch" type="checkbox">
+        <div class="speed-stepper">
+          <button id="dlLimitDec" class="step-btn" type="button" aria-label="Decrease download limit">−</button>
+          <input id="optDownloadLimit" class="step-input is-auto" type="text" inputmode="numeric" value="Auto" aria-label="Download limit KB/s">
+          <button id="dlLimitInc" class="step-btn" type="button" aria-label="Increase download limit">+</button>
+        </div>
+      </div>
+
+      <div class="setting-divider"></div>
+
+      <div class="setting-row">
+        <div class="setting-text">
+          <span class="setting-title" data-i18n="settingUploadLimit">Upload limit (KB/s)</span>
+          <span class="setting-desc" data-i18n="settingUploadLimitDesc">Below 0 switches to adaptive Auto</span>
+        </div>
+        <div class="speed-stepper">
+          <button id="ulLimitDec" class="step-btn" type="button" aria-label="Decrease upload limit">−</button>
+          <input id="optUploadLimit" class="step-input is-auto" type="text" inputmode="numeric" value="Auto" aria-label="Upload limit KB/s">
+          <button id="ulLimitInc" class="step-btn" type="button" aria-label="Increase upload limit">+</button>
+        </div>
       </div>
     </div>
 
     <div class="settings-footer">
       <div class="author-row">
-        by <a class="author-link" href="https://github.com/d4ruerk1" target="_blank" rel="noopener noreferrer">d4ruerk1</a>
+        by <a class="author-link" href="https://github.com/d4ruerk1" target="_blank" rel="noopener noreferrer">d4ruerk1</a> · <a class="author-link" href="../../privacy.html" target="_blank" rel="noopener noreferrer">Privacy</a>
       </div>
-      <div style="display:flex;align-items:center;gap:6px;"><span class="ver-pill">GPL-3.0</span><span class="ver-pill" id="verPill">v1.0.0</span></div>
+      <span class="ver-pill" id="verPill">v1.0.1</span>
     </div>
   </section>
 
