@@ -102,7 +102,16 @@
     "message": "Connessioni parallele"
   },
   "settingConnectionsDesc": {
-    "message": "Segmenti HTTP Range per singolo download (1-16)"
+    "message": "Auto regola da 1 a 16 connessioni; oppure scegli 4, 8 o 12"
+  },
+  "autoLabel": {
+    "message": "Auto"
+  },
+  "settingDownloadLimit": {
+    "message": "Limite download (KB/s)"
+  },
+  "settingDownloadLimitDesc": {
+    "message": "Sotto 0 passa in automatico (Auto)"
   },
   "settingStopSeeding": {
     "message": "Interrompi seeding al 100%"
@@ -111,10 +120,10 @@
     "message": "Modalità solo download dopo il completamento del torrent"
   },
   "settingUploadLimit": {
-    "message": "Limite upload torrent (KB/s)"
+    "message": "Limite upload (KB/s)"
   },
   "settingUploadLimitDesc": {
-    "message": "Banda massima in upload durante il trasferimento torrent"
+    "message": "Sotto 0 passa in automatico (Auto)"
   },
   "clearCompleted": {
     "message": "Pulisci completati"
@@ -136,5 +145,20 @@
   },
   "dropTorrent": {
     "message": "Trascina un file .torrent qui o clicca per selezionarlo"
+  },
+  "manualAddTitle": {
+    "message": "AGGIUNGI LINK O TORRENT"
+  },
+  "filterAll": {
+    "message": "Tutti"
+  },
+  "filterActive": {
+    "message": "In corso"
+  },
+  "filterCompleted": {
+    "message": "Finiti"
+  },
+  "coffeeTitle": {
+    "message": "Supporta su Ko-fi"
   }
 }

@@ -13,13 +13,41 @@ export const DEFAULT_SETTINGS = Object.freeze({
   isMediaSnifferEnabled: false,
   tosAccepted: false,
   onboardingDismissed: false,
+  connectionsMode: 'auto',
   maxConnections: 8,
   maxConcurrentDownloads: 3,
-  torrentMaxUploadKbps: 10,
+  downloadLimitKbps: 0,
+  torrentMaxUploadKbps: 0,
   torrentStopSeedingOnComplete: true,
   disableNativeShelf: true,
   language: 'auto'
 });
+
+/**
+ * Normalizes a speed limit (KB/s): any value <= 0, empty, NaN, or 'auto' becomes 0 (Auto).
+ * @param {number|string|null|undefined} val
+ * @returns {number}
+ */
+export function normalizeSpeedLimit(val) {
+  if (val === null || val === undefined || val === '' || String(val).toLowerCase() === 'auto') {
+    return 0;
+  }
+  const n = Number(val);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.min(1000000, Math.round(n));
+}
+
+/**
+ * Normalizes connections mode to 'auto', 4, 8, or 12.
+ * @param {string|number} val
+ * @returns {'auto'|4|8|12}
+ */
+export function normalizeConnectionsMode(val) {
+  if (String(val).toLowerCase() === 'auto') return 'auto';
+  const n = Number(val);
+  if (n === 4 || n === 8 || n === 12) return n;
+  return 'auto';
+}
 
 /**
  * Reads settings merged with DEFAULT_SETTINGS.
@@ -31,7 +59,12 @@ export async function getSettings() {
   }
   const data = await callApi(ext.storage.local, 'get', SETTINGS_KEY);
   const stored = data?.[SETTINGS_KEY] || {};
-  return { ...DEFAULT_SETTINGS, ...stored };
+  const merged = { ...DEFAULT_SETTINGS, ...stored };
+  merged.connectionsMode = normalizeConnectionsMode(merged.connectionsMode);
+  merged.downloadLimitKbps = normalizeSpeedLimit(merged.downloadLimitKbps);
+  merged.torrentMaxUploadKbps = normalizeSpeedLimit(merged.torrentMaxUploadKbps);
+  merged.torrentStopSeedingOnComplete = true;
+  return merged;
 }
 
 /**
@@ -42,10 +75,13 @@ export async function getSettings() {
 export async function saveSettings(partial) {
   const current = await getSettings();
   const next = { ...current, ...partial };
-  // Clamp numeric preferences safely
-  next.maxConnections = Math.min(16, Math.max(1, Number(next.maxConnections) || 8));
+  next.connectionsMode = normalizeConnectionsMode(next.connectionsMode);
+  next.maxConnections = next.connectionsMode === 'auto' ? 8 : next.connectionsMode;
   next.maxConcurrentDownloads = Math.min(8, Math.max(1, Number(next.maxConcurrentDownloads) || 3));
-  next.torrentMaxUploadKbps = Math.max(0, Number(next.torrentMaxUploadKbps) || 0);
+  next.downloadLimitKbps = normalizeSpeedLimit(next.downloadLimitKbps);
+  next.torrentMaxUploadKbps = normalizeSpeedLimit(next.torrentMaxUploadKbps);
+  // Always stop seeding at 100%
+  next.torrentStopSeedingOnComplete = true;
   if (ext?.storage?.local) {
     await callApi(ext.storage.local, 'set', { [SETTINGS_KEY]: next });
   }
@@ -72,42 +108,63 @@ export async function setDownloads(list) {
   await callApi(ext.storage.local, 'set', { [DOWNLOADS_KEY]: list });
 }
 
+let storageOpQueue = Promise.resolve();
+
+/**
+ * Serializes read-modify-write operations on chrome.storage.local
+ * to prevent concurrent downloads from overwriting each other's state.
+ * @template T
+ * @param {() => Promise<T>} fn
+ * @returns {Promise<T>}
+ */
+export function enqueueStorageOp(fn) {
+  const run = storageOpQueue.then(fn, fn);
+  storageOpQueue = run.catch(() => {});
+  return run;
+}
+
 /**
  * Inserts or updates a single download item by id.
  * @param {object} item
  * @returns {Promise<Array<object>>}
  */
-export async function saveDownload(item) {
-  const list = await getDownloads();
-  const idx = list.findIndex((d) => d.id === item.id);
-  if (idx >= 0) {
-    list[idx] = { ...list[idx], ...item, updatedAt: Date.now() };
-  } else {
-    list.unshift({ ...item, createdAt: item.createdAt || Date.now(), updatedAt: Date.now() });
-  }
-  await setDownloads(list.slice(0, 200));
-  return list;
+export function saveDownload(item) {
+  return enqueueStorageOp(async () => {
+    const list = await getDownloads();
+    const idx = list.findIndex((d) => d.id === item.id);
+    if (idx >= 0) {
+      list[idx] = { ...list[idx], ...item, updatedAt: Date.now() };
+    } else {
+      list.unshift({ ...item, createdAt: item.createdAt || Date.now(), updatedAt: Date.now() });
+    }
+    await setDownloads(list.slice(0, 200));
+    return list;
+  });
 }
 
 /**
  * Removes a download item by id.
  * @param {string} id
  */
-export async function removeDownload(id) {
-  const list = await getDownloads();
-  const filtered = list.filter((d) => d.id !== id);
-  await setDownloads(filtered);
-  return filtered;
+export function removeDownload(id) {
+  return enqueueStorageOp(async () => {
+    const list = await getDownloads();
+    const filtered = list.filter((d) => d.id !== id);
+    await setDownloads(filtered);
+    return filtered;
+  });
 }
 
 /**
  * Clears all completed, cancelled, or errored download entries.
  */
-export async function clearCompletedDownloads() {
-  const list = await getDownloads();
-  const remaining = list.filter((d) => d.status === 'downloading' || d.status === 'paused' || d.status === 'queued');
-  await setDownloads(remaining);
-  return remaining;
+export function clearCompletedDownloads() {
+  return enqueueStorageOp(async () => {
+    const list = await getDownloads();
+    const remaining = list.filter((d) => d.status === 'downloading' || d.status === 'paused' || d.status === 'queued');
+    await setDownloads(remaining);
+    return remaining;
+  });
 }
 
 // ===== IndexedDB & OPFS Chunk Persistence =====

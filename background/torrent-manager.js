@@ -272,6 +272,7 @@ export class TorrentManager {
 
   async _startTorrent(meta) {
     const settings = await getSettings();
+    const effectiveUploadKbps = settings.torrentMaxUploadKbps > 0 ? settings.torrentMaxUploadKbps : 15;
     const item = {
       id: meta.id,
       type: 'torrent',
@@ -282,8 +283,8 @@ export class TorrentManager {
       totalBytes: meta.totalBytes || 0,
       downloadedBytes: 0,
       speedBps: 0,
-      uploadKbpsLimit: settings.torrentMaxUploadKbps,
-      stopSeedingOnComplete: settings.torrentStopSeedingOnComplete,
+      uploadKbpsLimit: effectiveUploadKbps,
+      stopSeedingOnComplete: true,
       peers: 0,
       wssTrackers: meta.wssTrackers,
       webSeeds: meta.webSeeds,

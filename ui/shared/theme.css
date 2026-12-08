@@ -18,6 +18,8 @@
   --warn-border: rgba(255, 107, 107, 0.28);
   --chip: #272630;
   --chip-border: #353442;
+  --coffee: #ff813f;
+  --coffee-bg: rgba(255, 129, 63, 0.15);
   --radius-card: 18px;
   --radius-chip: 12px;
   color-scheme: dark;
@@ -88,7 +90,17 @@ body {
   border-color: var(--acc);
 }
 .icon-btn:active { transform: scale(0.92); }
+.icon-btn:focus { outline: none; }
 .icon-btn:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+
+.coffee-btn:hover {
+  color: var(--coffee);
+  border-color: var(--coffee);
+  background: var(--coffee-bg);
+}
+
+button:focus { outline: none; }
+button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 
 /* ===== Cards ===== */
 .card {
@@ -220,7 +232,6 @@ h2 {
   border-radius: 12px;
   padding: 10px 12px;
   margin-bottom: 8px;
-  animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .dl-item:last-child { margin-bottom: 0; }
 
@@ -474,7 +485,77 @@ input[type=checkbox].toggle-switch:checked::after {
   color: var(--mut);
 }
 
+/* ===== Speed Limit Stepper (Auto <= 0) ===== */
+.speed-stepper {
+  display: inline-flex;
+  align-items: center;
+  background: var(--card2);
+  border: 1px solid var(--chip-border);
+  border-radius: 10px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.step-btn {
+  width: 26px;
+  height: 30px;
+  border: none;
+  background: transparent;
+  color: var(--mut);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.step-btn:hover {
+  background: var(--acc-glow);
+  color: var(--acc2);
+}
+.step-input {
+  width: 62px;
+  height: 30px;
+  border: none;
+  border-left: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+}
+.step-input.is-auto {
+  color: var(--acc2);
+}
+
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(-4px); }
   to { opacity: 1; transform: none; }
+}
+
+/* ===== Custom Dark-Purple Scrollbar ===== */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(158, 140, 252, 0.35) transparent;
+}
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(158, 140, 252, 0.32);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--acc);
+}
+::-webkit-scrollbar-button {
+  display: none;
 }

@@ -40,8 +40,12 @@ const els = {
   dShelf: document.getElementById('dShelf'),
   dSniffer: document.getElementById('dSniffer'),
   dConnChips: document.getElementById('dConnChips'),
-  dStopSeeding: document.getElementById('dStopSeeding'),
-  dUploadLimit: document.getElementById('dUploadLimit')
+  dDlLimitDec: document.getElementById('dDlLimitDec'),
+  dDownloadLimit: document.getElementById('dDownloadLimit'),
+  dDlLimitInc: document.getElementById('dDlLimitInc'),
+  dUlLimitDec: document.getElementById('dUlLimitDec'),
+  dUploadLimit: document.getElementById('dUploadLimit'),
+  dUlLimitInc: document.getElementById('dUlLimitInc')
 };
 
 async function sendBg(msg) {
@@ -72,60 +76,88 @@ function switchTab(tabName) {
 }
 
 function buildDownloadCard(item) {
-  const pct = item.totalBytes > 0
-    ? Math.min(100, Math.round((item.downloadedBytes / item.totalBytes) * 100))
-    : (item.status === 'completed' ? 100 : 0);
-
   const el = document.createElement('div');
   el.className = 'dl-item';
+  el.dataset.dlId = item.id;
 
   const top = document.createElement('div');
   top.className = 'dl-top';
 
   const nameSpan = document.createElement('span');
   nameSpan.className = 'dl-name';
-  nameSpan.title = item.filename || '';
-  nameSpan.textContent = item.filename || '';
 
   const badge = document.createElement('span');
-  const badgeClass = item.status === 'completed' ? ' ok' : item.status === 'error' ? ' warn' : '';
-  badge.className = `dl-badge${badgeClass}`;
-  badge.textContent = item.status === 'downloading' ? `${pct}%` : (item.status || '');
+  badge.className = 'dl-badge';
   top.append(nameSpan, badge);
 
   const track = document.createElement('div');
   track.className = 'progress-track';
   const fill = document.createElement('div');
-  fill.className = `progress-fill${item.status === 'completed' ? ' ok' : ''}`;
-  fill.style.width = `${pct}%`;
+  fill.className = 'progress-fill';
   track.appendChild(fill);
 
   const meta = document.createElement('div');
   meta.className = 'dl-meta';
 
   const infoSpan = document.createElement('span');
+  infoSpan.className = 'dl-info';
+
+  const actions = document.createElement('div');
+  actions.className = 'dl-actions';
+
+  meta.append(infoSpan, actions);
+  el.append(top, track, meta);
+  patchDashboardCard(el, item);
+  return el;
+}
+
+function patchDashboardCard(el, item) {
+  const pct = item.totalBytes > 0
+    ? Math.min(100, Math.round((item.downloadedBytes / item.totalBytes) * 100))
+    : (item.status === 'completed' ? 100 : 0);
+
+  const nameSpan = el.querySelector('.dl-name');
+  if (nameSpan.textContent !== (item.filename || '')) {
+    nameSpan.title = item.filename || '';
+    nameSpan.textContent = item.filename || '';
+  }
+
+  const badge = el.querySelector('.dl-badge');
+  const badgeClass = item.status === 'completed' ? ' ok' : item.status === 'error' ? ' warn' : '';
+  const nextBadgeClass = `dl-badge${badgeClass}`;
+  if (badge.className !== nextBadgeClass) badge.className = nextBadgeClass;
+  const nextBadgeText = item.status === 'downloading' ? `${pct}%` : (item.status || '');
+  if (badge.textContent !== nextBadgeText) badge.textContent = nextBadgeText;
+
+  const fill = el.querySelector('.progress-fill');
+  const nextFillClass = `progress-fill${item.status === 'completed' ? ' ok' : ''}`;
+  if (fill.className !== nextFillClass) fill.className = nextFillClass;
+  const nextWidth = `${pct}%`;
+  if (fill.style.width !== nextWidth) fill.style.width = nextWidth;
+
+  const infoSpan = el.querySelector('.dl-info');
   const sizeText = `${formatBytes(item.downloadedBytes)}${item.totalBytes > 0 ? ` / ${formatBytes(item.totalBytes)}` : ''}`;
   const rateText = item.status === 'downloading' ? formatSpeed(item.speedBps) : (item.type || 'http').toUpperCase();
   const connText = item.connections > 1 ? ` · ${item.connections} conns` : '';
   const errText = item.error ? ` · ${item.error}` : '';
-  infoSpan.textContent = `${sizeText} · ${rateText}${connText}${errText}`;
+  const nextInfo = `${sizeText} · ${rateText}${connText}${errText}`;
+  if (infoSpan.textContent !== nextInfo) infoSpan.textContent = nextInfo;
 
-  const actions = document.createElement('div');
-  actions.className = 'dl-actions';
-  if (item.status === 'downloading') {
-    actions.appendChild(makeBtn('⏸', t('pause', 'Pause'), () => sendBg({ type: 'PAUSE_DOWNLOAD', id: item.id }).then(refreshState)));
-  } else if (item.status === 'paused' && item.type === 'http') {
-    actions.appendChild(makeBtn('▶', t('resume', 'Resume'), () => sendBg({ type: 'RESUME_DOWNLOAD', id: item.id }).then(refreshState)));
+  if (el.dataset.status !== item.status) {
+    el.dataset.status = item.status;
+    const actions = el.querySelector('.dl-actions');
+    actions.replaceChildren();
+    if (item.status === 'downloading') {
+      actions.appendChild(makeBtn('⏸', t('pause', 'Pause'), () => sendBg({ type: 'PAUSE_DOWNLOAD', id: item.id }).then(refreshState)));
+    } else if (item.status === 'paused' && item.type === 'http') {
+      actions.appendChild(makeBtn('▶', t('resume', 'Resume'), () => sendBg({ type: 'RESUME_DOWNLOAD', id: item.id }).then(refreshState)));
+    }
+    if (item.status === 'downloading' || item.status === 'paused') {
+      actions.appendChild(makeBtn('✕', t('cancel', 'Cancel'), () => sendBg({ type: 'CANCEL_DOWNLOAD', id: item.id }).then(refreshState), true));
+    } else {
+      actions.appendChild(makeBtn('✕', t('remove', 'Remove'), () => sendBg({ type: 'REMOVE_DOWNLOAD', id: item.id }).then(refreshState), true));
+    }
   }
-  if (item.status === 'downloading' || item.status === 'paused') {
-    actions.appendChild(makeBtn('✕', t('cancel', 'Cancel'), () => sendBg({ type: 'CANCEL_DOWNLOAD', id: item.id }).then(refreshState), true));
-  } else {
-    actions.appendChild(makeBtn('✕', t('remove', 'Remove'), () => sendBg({ type: 'REMOVE_DOWNLOAD', id: item.id }).then(refreshState), true));
-  }
-
-  meta.append(infoSpan, actions);
-  el.append(top, track, meta);
-  return el;
 }
 
 function makeBtn(label, title, onClick, danger = false) {
@@ -138,6 +170,32 @@ function makeBtn(label, title, onClick, danger = false) {
   return b;
 }
 
+function patchDownloadList(container, items) {
+  const existingById = new Map();
+  for (const child of container.children) {
+    existingById.set(child.dataset.dlId, child);
+  }
+  const targetIds = new Set(items.map((d) => d.id));
+  for (const [id, node] of existingById.entries()) {
+    if (!targetIds.has(id)) {
+      node.remove();
+      existingById.delete(id);
+    }
+  }
+  items.forEach((item, index) => {
+    let card = existingById.get(item.id);
+    if (!card) {
+      card = buildDownloadCard(item);
+    } else {
+      patchDashboardCard(card, item);
+    }
+    const atIndex = container.children[index];
+    if (atIndex !== card) {
+      container.insertBefore(card, atIndex || null);
+    }
+  });
+}
+
 function renderLists() {
   const all = state.downloads || [];
   const filtered = all.filter((d) => {
@@ -147,18 +205,12 @@ function renderLists() {
   });
 
   els.dashCountLabel.textContent = String(filtered.length);
-  els.dashDownloadsList.replaceChildren();
   els.dashEmptyMsg.hidden = filtered.length > 0;
-  for (const item of filtered) {
-    els.dashDownloadsList.appendChild(buildDownloadCard(item));
-  }
+  patchDownloadList(els.dashDownloadsList, filtered);
 
   const torrents = all.filter((d) => d.type === 'torrent');
-  els.dashTorrentList.replaceChildren();
   els.dashTorrentEmpty.hidden = torrents.length > 0;
-  for (const tItem of torrents) {
-    els.dashTorrentList.appendChild(buildDownloadCard(tItem));
-  }
+  patchDownloadList(els.dashTorrentList, torrents);
 }
 
 async function refreshMediaAcrossTabs() {
@@ -230,6 +282,17 @@ async function refreshMediaAcrossTabs() {
   }
 }
 
+function applyDashStepperDisplay(inputEl, kbps) {
+  const n = Number(kbps) || 0;
+  if (n <= 0) {
+    inputEl.value = t('autoLabel', 'Auto');
+    inputEl.classList.add('is-auto');
+  } else {
+    inputEl.value = String(n);
+    inputEl.classList.remove('is-auto');
+  }
+}
+
 function renderSettings() {
   const s = state.settings;
   if (!s) return;
@@ -239,11 +302,12 @@ function renderSettings() {
   els.dShelf.checked = Boolean(s.disableNativeShelf);
   els.dSniffer.checked = Boolean(s.isMediaSnifferEnabled);
   els.dashSnifferToggle.checked = Boolean(s.isMediaSnifferEnabled);
-  els.dStopSeeding.checked = Boolean(s.torrentStopSeedingOnComplete);
-  els.dUploadLimit.value = String(s.torrentMaxUploadKbps ?? 10);
+  applyDashStepperDisplay(els.dDownloadLimit, s.downloadLimitKbps);
+  applyDashStepperDisplay(els.dUploadLimit, s.torrentMaxUploadKbps);
 
+  const activeConn = String(s.connectionsMode || 'auto').toLowerCase();
   for (const btn of els.dConnChips.querySelectorAll('button')) {
-    btn.classList.toggle('on', Number(btn.dataset.conn) === Number(s.maxConnections));
+    btn.classList.toggle('on', String(btn.dataset.conn).toLowerCase() === activeConn);
   }
 }
 
@@ -361,18 +425,66 @@ els.dashClearBtn.addEventListener('click', async () => {
   await refreshState();
 });
 
+function bindDashSpeedStepper({ inputEl, decBtn, incBtn, settingKey, step, firstStep }) {
+  const commitRaw = (raw) => {
+    const trimmed = String(raw ?? '').trim().toLowerCase();
+    const val = (trimmed === '' || trimmed === 'auto') ? 0 : Number(trimmed);
+    const next = (!Number.isFinite(val) || val <= 0) ? 0 : Math.round(val);
+    updateSetting({ [settingKey]: next });
+  };
+
+  decBtn.addEventListener('click', () => {
+    const cur = Number(state.settings?.[settingKey] || 0);
+    const next = cur <= 0 ? 0 : Math.max(0, cur - step);
+    updateSetting({ [settingKey]: next });
+  });
+
+  incBtn.addEventListener('click', () => {
+    const cur = Number(state.settings?.[settingKey] || 0);
+    const next = cur <= 0 ? firstStep : cur + step;
+    updateSetting({ [settingKey]: next });
+  });
+
+  inputEl.addEventListener('focus', () => {
+    const cur = Number(state.settings?.[settingKey] || 0);
+    if (cur <= 0) inputEl.value = '0';
+    inputEl.select();
+  });
+
+  inputEl.addEventListener('change', () => commitRaw(inputEl.value));
+  inputEl.addEventListener('blur', () => commitRaw(inputEl.value));
+}
+
 els.dashSnifferToggle.addEventListener('change', (e) => updateSetting({ isMediaSnifferEnabled: e.target.checked }));
 els.refreshMediaBtn.addEventListener('click', refreshMediaAcrossTabs);
 els.dLang.addEventListener('change', (e) => updateSetting({ language: e.target.value }));
 els.dIntercept.addEventListener('change', (e) => updateSetting({ isInterceptionEnabled: e.target.checked }));
 els.dShelf.addEventListener('change', (e) => updateSetting({ disableNativeShelf: e.target.checked }));
 els.dSniffer.addEventListener('change', (e) => updateSetting({ isMediaSnifferEnabled: e.target.checked }));
-els.dStopSeeding.addEventListener('change', (e) => updateSetting({ torrentStopSeedingOnComplete: e.target.checked }));
-els.dUploadLimit.addEventListener('change', (e) => updateSetting({ torrentMaxUploadKbps: Number(e.target.value) }));
+
+bindDashSpeedStepper({
+  inputEl: els.dDownloadLimit,
+  decBtn: els.dDlLimitDec,
+  incBtn: els.dDlLimitInc,
+  settingKey: 'downloadLimitKbps',
+  step: 100,
+  firstStep: 100
+});
+
+bindDashSpeedStepper({
+  inputEl: els.dUploadLimit,
+  decBtn: els.dUlLimitDec,
+  incBtn: els.dUlLimitInc,
+  settingKey: 'torrentMaxUploadKbps',
+  step: 10,
+  firstStep: 10
+});
+
 els.dConnChips.addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-conn]');
   if (!btn) return;
-  updateSetting({ maxConnections: Number(btn.dataset.conn) });
+  const val = btn.dataset.conn === 'auto' ? 'auto' : Number(btn.dataset.conn);
+  updateSetting({ connectionsMode: val });
 });
 
 ext?.runtime?.onMessage?.addListener((msg) => {

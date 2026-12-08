@@ -23,7 +23,9 @@ import { MediaSniffer } from './media-sniffer.js';
 
 const internalSaveUrls = new Set();
 const internalSaveIds = new Set();
+const internalSaveFilenames = new Map();
 const seenBrowserDownloadIds = new Set();
+const mediaAbortControllers = new Map();
 
 const mediaSniffer = new MediaSniffer();
 
@@ -76,6 +78,7 @@ async function finalizeDownloadToDisk(item, mimeType) {
   }
 
   internalSaveUrls.add(objectUrl);
+  internalSaveFilenames.set(objectUrl, item.filename);
   try {
     const dlId = await callApi(ext.downloads, 'download', {
       url: objectUrl,
@@ -85,11 +88,16 @@ async function finalizeDownloadToDisk(item, mimeType) {
     });
     if (typeof dlId === 'number') {
       internalSaveIds.add(dlId);
+      internalSaveFilenames.set(dlId, item.filename);
     }
 
     // Revoke temporary Blob URL & clean ChunkStore after browser starts/finishes saving
     setTimeout(async () => {
       internalSaveUrls.delete(objectUrl);
+      internalSaveFilenames.delete(objectUrl);
+      if (typeof dlId === 'number') {
+        internalSaveFilenames.delete(dlId);
+      }
       if (isFirefox() || !ext?.offscreen) {
         URL.revokeObjectURL(objectUrl);
       } else {
@@ -99,6 +107,7 @@ async function finalizeDownloadToDisk(item, mimeType) {
     }, 15000);
   } catch (err) {
     internalSaveUrls.delete(objectUrl);
+    internalSaveFilenames.delete(objectUrl);
     throw err;
   }
 }
@@ -138,10 +147,10 @@ async function updateBadge() {
 
 async function applyShelfPreference(disableShelf) {
   try {
-    if (ext?.downloads?.setShelfEnabled) {
-      ext.downloads.setShelfEnabled(!disableShelf);
-    } else if (ext?.downloads?.setUiOptions) {
+    if (ext?.downloads?.setUiOptions) {
       await ext.downloads.setUiOptions({ enabled: !disableShelf });
+    } else if (ext?.downloads?.setShelfEnabled) {
+      ext.downloads.setShelfEnabled(!disableShelf);
     }
   } catch {
     // Not supported on all browser versions
@@ -206,7 +215,7 @@ async function handleMediaDownload({ url, kind, filename, tabUrl }) {
     throw new Error('Media Sniffer is disabled');
   }
 
-  const check = isUrlAllowedForMedia(url, TARGET_STORE);
+  const check = isUrlAllowedForMedia(url);
   if (!check.allowed) {
     throw new Error(`Blocked by store policy: ${check.reason}`);
   }
@@ -268,6 +277,9 @@ async function handleMediaDownload({ url, kind, filename, tabUrl }) {
     updatedAt: Date.now()
   };
 
+  const controller = new AbortController();
+  mediaAbortControllers.set(item.id, controller);
+
   await saveDownload(item);
   broadcastStateUpdate(item);
 
@@ -277,6 +289,7 @@ async function handleMediaDownload({ url, kind, filename, tabUrl }) {
         segments,
         initSegment,
         concurrency: 4,
+        signal: controller.signal,
         onProgress: (done, total, bytes) => {
           item.downloadedBytes = bytes;
           item.totalBytes = Math.max(bytes, Math.round((bytes / Math.max(1, done)) * total));
@@ -284,12 +297,16 @@ async function handleMediaDownload({ url, kind, filename, tabUrl }) {
         }
       });
 
+      if (controller.signal.aborted) return;
+
       const base = item.filename.replace(/\.[^.]+$/, '');
       item.filename = `${base}.${outExt}`;
       item.status = 'assembling';
       broadcastStateUpdate(item);
 
       const ab = await blob.arrayBuffer();
+      if (controller.signal.aborted) return;
+
       await ChunkStore.saveChunk(item.id, 0, ab);
       await finalizeDownloadToDisk(item, mimeType);
 
@@ -300,10 +317,19 @@ async function handleMediaDownload({ url, kind, filename, tabUrl }) {
       await saveDownload(item);
       broadcastStateUpdate(item);
     } catch (err) {
+      if (controller.signal.aborted) {
+        item.status = 'cancelled';
+        item.speedBps = 0;
+        await saveDownload(item);
+        broadcastStateUpdate(item);
+        return;
+      }
       item.status = 'error';
       item.error = err?.message || String(err);
       await saveDownload(item);
       broadcastStateUpdate(item);
+    } finally {
+      mediaAbortControllers.delete(item.id);
     }
   })();
 
@@ -338,6 +364,21 @@ bootstrap().catch((err) => console.error('Dloader bootstrap error:', err));
 // Download interception hooks (Chromium uses onDeterminingFilename; Firefox uses onCreated)
 if (ext?.downloads?.onDeterminingFilename) {
   ext.downloads.onDeterminingFilename.addListener((item, suggest) => {
+    const url = item.finalUrl || item.url || '';
+    if (internalSaveUrls.has(url) || internalSaveIds.has(item.id)) {
+      const expectedName = internalSaveFilenames.get(item.id) || internalSaveFilenames.get(url);
+      try {
+        if (expectedName) {
+          suggest?.({ filename: expectedName, conflictAction: 'uniquify' });
+        } else {
+          suggest?.();
+        }
+      } catch {
+        // Ignore
+      }
+      return;
+    }
+
     interceptNativeDownload(item).catch((e) => console.warn('Intercept error:', e));
     try {
       suggest?.();
@@ -364,7 +405,7 @@ ext?.runtime?.onMessage?.addListener((msg, _sender, sendResponse) => {
     switch (msg.type) {
       case 'GET_STATE': {
         const [settings, downloads] = await Promise.all([getSettings(), getDownloads()]);
-        return { ok: true, settings, downloads, targetStore: TARGET_STORE };
+        return { ok: true, settings, downloads, targetStore: isFirefox() ? 'firefox' : TARGET_STORE };
       }
 
       case 'ACCEPT_TOS': {
@@ -417,7 +458,15 @@ ext?.runtime?.onMessage?.addListener((msg, _sender, sendResponse) => {
       case 'PAUSE_DOWNLOAD': {
         const list = await getDownloads();
         const found = list.find((d) => d.id === msg.id);
-        if (found?.type === 'torrent') {
+        if (found?.type === 'media') {
+          const ctrl = mediaAbortControllers.get(msg.id);
+          ctrl?.abort('cancelled');
+          mediaAbortControllers.delete(msg.id);
+          found.status = 'cancelled';
+          found.speedBps = 0;
+          await saveDownload(found);
+          broadcastStateUpdate(found);
+        } else if (found?.type === 'torrent') {
           await torrentManager.pauseTorrent(msg.id);
         } else {
           await downloadEngine.pauseDownload(msg.id);
@@ -433,7 +482,16 @@ ext?.runtime?.onMessage?.addListener((msg, _sender, sendResponse) => {
       case 'CANCEL_DOWNLOAD': {
         const list = await getDownloads();
         const found = list.find((d) => d.id === msg.id);
-        if (found?.type === 'torrent') {
+        if (found?.type === 'media') {
+          const ctrl = mediaAbortControllers.get(msg.id);
+          ctrl?.abort('cancelled');
+          mediaAbortControllers.delete(msg.id);
+          found.status = 'cancelled';
+          found.speedBps = 0;
+          await saveDownload(found);
+          broadcastStateUpdate(found);
+          await ChunkStore.deleteChunks(msg.id).catch(() => {});
+        } else if (found?.type === 'torrent') {
           await torrentManager.cancelTorrent(msg.id);
         } else {
           await downloadEngine.cancelDownload(msg.id);

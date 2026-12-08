@@ -6,7 +6,7 @@ Estensione Manifest V3 per sostituire la gestione nativa dei download del browse
 
 ## Compatibilità browser
 - **Chrome / Brave / Edge / Opera / Vivaldi (Chromium ≥ 121)**
-- **Firefox Desktop (Gecko ≥ 128)**, con `browser_specific_settings`, `protocol_handlers` (`magnet`) e `data_collection_permissions` (`["none"]`) configurati nel `manifest.json`.
+- **Firefox Desktop (Gecko ≥ 128)**, con `browser_specific_settings` e `data_collection_permissions` (`["none"]`) configurati nel `manifest.json`.
 
 ## Funzionalità supportate (4 moduli locali)
 1. **Intercettazione Download Nativi** *(attiva dopo accettazione ToS)* — cattura i download tramite `downloads.onDeterminingFilename` / `onCreated`, annulla il download nativo (`cancel`/`erase`), sopprime la shelf nativa (`downloads.ui` / `setShelfEnabled`) dove supportato e mostra il progresso sull'Action Icon.
@@ -22,17 +22,14 @@ Nessuna telemetria esterna e nessun listener di rete registrato senza attivazion
 - **Rispetto della privacy**: zero cookie, zero raccolta dati personali, elaborazione interamente locale e codice sorgente leggibile non offuscato.
 
 ## Installazione locale (sviluppo)
-```bash
-npm run build   # Genera dist/chrome e dist/firefox
-npm test        # Esegue i test unitari
-```
-- **Chromium**: apri `chrome://extensions`, attiva *Modalità sviluppatore* → *Carica estensione non pacchettizzata* su `dist/chrome`.
-- **Firefox**: apri `about:debugging#/runtime/this-firefox` → *Carica componente aggiuntivo temporaneo* → seleziona `dist/firefox/manifest.json`.
+- **Chromium**: apri `chrome://extensions`, attiva *Modalità sviluppatore* → *Carica estensione non pacchettizzata* sulla cartella estratta (usa `manifest.json`).
+- **Firefox**: apri `about:debugging#/runtime/this-firefox` → *Carica componente aggiuntivo temporaneo* → rinomina `manifest.firefox.json` in `manifest.json` (per AMO / Gecko ≥ 128 con `background.scripts`) e selezionalo.
+- **Test**: esegui `npm test` nella cartella estratta.
 
 ## Conformità Store, GitHub, UE e Leggi Italiane
 - **Chrome Web Store**: `downloads`, `downloads.ui`, `storage`, `webRequest` (solo opt-in), `tabs`, `offscreen`, `minimum_chrome_version: "121"`, esclusione automatica di `youtube.com` / `googlevideo.com`; conforme a *Developer Program Policies* e *User Data Policy (Limited Use)*.
-- **Firefox Add-ons (AMO)**: supporto `background.scripts` (ESM), CSP restrittiva (`script-src 'self'; object-src 'self'`), zero `eval`/`innerHTML` e `data_collection_permissions` dichiarate (`["none"]`).
-- **UE & Italia**: strumento tecnico neutrale (*dual-use*) conforme a **GDPR (Reg. UE 2016/679)**, **Codice Privacy (D.Lgs. 196/2003 mod. D.Lgs. 101/2018)**, **Direttiva ePrivacy (2002/58/CE)**, **DSA (Reg. UE 2022/2065)** come progetto privato non-trader, nonché alla **Legge 22 aprile 1941, n. 633** e alla **Direttiva UE 2019/790** sul diritto d'autore. Vedi [PRIVACY.md](PRIVACY.md) e [src/privacy.html](src/privacy.html).
+- **Firefox Add-ons (AMO)**: `manifest.firefox.json` con `background.scripts` (ESM), `protocol_handlers` (`magnet`), `browser_specific_settings` (`gecko >= 128.0`), CSP restrittiva (`script-src 'self'; object-src 'self'`), zero `eval`/`innerHTML` e `data_collection_permissions` dichiarate (`["none"]`).
+- **UE & Italia**: strumento tecnico neutrale (*dual-use*) conforme a **GDPR (Reg. UE 2016/679)**, **Codice Privacy (D.Lgs. 196/2003 mod. D.Lgs. 101/2018)**, **Direttiva ePrivacy (2002/58/CE)**, **DSA (Reg. UE 2022/2065)** come progetto privato non-trader, nonché alla **Legge 22 aprile 1941, n. 633** e alla **Direttiva UE 2019/790** sul diritto d'autore. Vedi [PRIVACY.md](PRIVACY.md) e [privacy.html](privacy.html).
 
 ## Licenza
 Distribuito sotto licenza [GPL-3.0](LICENSE).

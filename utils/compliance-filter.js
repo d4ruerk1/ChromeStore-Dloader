@@ -5,6 +5,7 @@
  * - Detects DRM protection in HLS/DASH manifests and blocks any encrypted/DRM streams.
  */
 import { TARGET_STORE } from './build-config.js';
+import { isFirefox } from './compat.js';
 
 const CHROME_BLOCKED_MEDIA_HOSTS = [
   'youtube.com',
@@ -36,10 +37,10 @@ function matchesDomain(hostname, baseDomain) {
 /**
  * Validates whether a media URL is eligible for sniffer detection/download under target store policy.
  * @param {string} rawUrl
- * @param {string} [targetStore=TARGET_STORE]
+ * @param {string} [targetStore]
  * @returns {{ allowed: boolean, reason?: string }}
  */
-export function isUrlAllowedForMedia(rawUrl, targetStore = TARGET_STORE) {
+export function isUrlAllowedForMedia(rawUrl, targetStore = (isFirefox() ? 'firefox' : TARGET_STORE)) {
   if (!rawUrl || typeof rawUrl !== 'string') {
     return { allowed: false, reason: 'invalid_url' };
   }

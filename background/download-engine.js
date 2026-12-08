@@ -11,6 +11,21 @@ const MIN_CHUNKED_SIZE = 256 * 1024; // 256 KB
 const MAX_RETRIES = 4;
 
 /**
+ * Computes optimal parallel connection count (1 to 16) automatically from file size.
+ * @param {number} contentLength
+ * @returns {number}
+ */
+export function computeAutoConnections(contentLength) {
+  if (!Number.isFinite(contentLength) || contentLength <= 0) return 1;
+  if (contentLength < MIN_CHUNKED_SIZE) return 1;
+  if (contentLength < 1024 * 1024) return 2;
+  if (contentLength < 10 * 1024 * 1024) return 4;
+  if (contentLength < 50 * 1024 * 1024) return 8;
+  if (contentLength < 250 * 1024 * 1024) return 12;
+  return 16;
+}
+
+/**
  * Extracts a clean filename from Content-Disposition or URL pathname.
  * @param {string} url
  * @param {string|null} [contentDisposition]
@@ -74,7 +89,7 @@ export class DownloadEngine {
     let headers = null;
     let status = 0;
     try {
-      const headRes = await fetch(url, { method: 'HEAD', signal });
+      const headRes = await fetch(url, { method: 'HEAD', credentials: 'include', signal });
       status = headRes.status;
       if (headRes.ok) {
         headers = headRes.headers;
@@ -93,6 +108,7 @@ export class DownloadEngine {
       try {
         const rangeRes = await fetch(url, {
           method: 'GET',
+          credentials: 'include',
           headers: { Range: 'bytes=0-0' },
           signal
         });
@@ -158,7 +174,7 @@ export class DownloadEngine {
 
     await saveDownload(item);
     this.onUpdate(item);
-    this._runJob(item, settings.maxConnections);
+    this._runJob(item, settings.connectionsMode || 'auto');
     return item;
   }
 
@@ -205,7 +221,7 @@ export class DownloadEngine {
     item.error = null;
     await saveDownload(item);
     this.onUpdate(item);
-    this._runJob(item, item.connections || settings.maxConnections);
+    this._runJob(item, item.connections || settings.connectionsMode || 'auto');
     return item;
   }
 
@@ -235,12 +251,22 @@ export class DownloadEngine {
     await ChunkStore.deleteChunks(id).catch(() => {});
   }
 
-  async _runJob(item, maxConnections) {
+  async _runJob(item, connectionsSetting) {
     const abortController = new AbortController();
-    this.activeJobs.set(item.id, { abortController, item });
+    const jobState = {
+      abortController,
+      item,
+      concurrencyLimit: 16,
+      activeWorkers: 0,
+      downloadLimitKbps: 0
+    };
+    this.activeJobs.set(item.id, jobState);
     const signal = abortController.signal;
 
     try {
+      const initialSettings = await getSettings();
+      jobState.downloadLimitKbps = initialSettings.downloadLimitKbps || 0;
+
       // Probe if chunks haven't been planned yet
       if (!Array.isArray(item.chunks) || item.chunks.length === 0) {
         const probe = await this.probeUrl(item.url, signal);
@@ -251,7 +277,10 @@ export class DownloadEngine {
         }
 
         const canSplit = probe.acceptRanges && probe.contentLength >= MIN_CHUNKED_SIZE;
-        const n = canSplit ? Math.min(16, Math.max(1, maxConnections)) : 1;
+        const requested = String(connectionsSetting).toLowerCase() === 'auto'
+          ? computeAutoConnections(probe.contentLength)
+          : Math.min(16, Math.max(1, Number(connectionsSetting) || 8));
+        const n = canSplit ? Math.min(16, Math.max(1, requested)) : 1;
         item.connections = n;
 
         if (canSplit) {
@@ -282,11 +311,16 @@ export class DownloadEngine {
         this.onUpdate(item);
       }
 
-      // Speed meter loop
+      jobState.concurrencyLimit = item.connections || 1;
+
+      // Speed meter & live limit refresh loop
       let lastBytes = item.downloadedBytes || 0;
       let lastTick = Date.now();
       const speedTimer = setInterval(() => {
         if (signal.aborted) return;
+        getSettings().then((s) => {
+          jobState.downloadLimitKbps = s.downloadLimitKbps || 0;
+        }).catch(() => {});
         const now = Date.now();
         const dt = Math.max(0.2, (now - lastTick) / 1000);
         const currentBytes = item.chunks.reduce((acc, c) => acc + (c.downloaded || 0), 0);
@@ -306,7 +340,7 @@ export class DownloadEngine {
 
       try {
         const pendingChunks = item.chunks.filter((c) => !c.done);
-        await Promise.all(pendingChunks.map((chunk) => this._downloadChunk(item, chunk, signal)));
+        await this._runAdaptiveChunkQueue(item, pendingChunks, jobState, signal);
       } finally {
         clearInterval(speedTimer);
       }
@@ -343,7 +377,41 @@ export class DownloadEngine {
     }
   }
 
-  async _downloadChunk(item, chunk, signal) {
+  /**
+   * Executes pending chunks using staggered worker startup and adaptive concurrency
+   * so servers with per-IP connection limits do not drop the transfer.
+   */
+  async _runAdaptiveChunkQueue(item, pendingChunks, jobState, signal) {
+    const queue = [...pendingChunks];
+    const maxSlots = Math.max(1, pendingChunks.length);
+
+    const runWorker = async (workerIndex) => {
+      // Stagger worker launch slightly (120ms per slot) to avoid instantaneous burst blocks
+      if (workerIndex > 0) {
+        await new Promise((r) => setTimeout(r, Math.min(workerIndex * 120, 1200)));
+      }
+      while (queue.length > 0) {
+        if (signal.aborted) return;
+        // Respect dynamic concurrency reduction triggered by 429/503 responses
+        while (jobState.activeWorkers >= jobState.concurrencyLimit) {
+          if (signal.aborted) return;
+          await new Promise((r) => setTimeout(r, 120));
+        }
+        const chunk = queue.shift();
+        if (!chunk) return;
+        jobState.activeWorkers += 1;
+        try {
+          await this._downloadChunk(item, chunk, jobState, signal);
+        } finally {
+          jobState.activeWorkers = Math.max(0, jobState.activeWorkers - 1);
+        }
+      }
+    };
+
+    await Promise.all(Array.from({ length: maxSlots }, (_, i) => runWorker(i)));
+  }
+
+  async _downloadChunk(item, chunk, jobState, signal) {
     let attempt = 0;
     const isSingleStream = item.connections === 1 && chunk.end < 0;
 
@@ -375,7 +443,18 @@ export class DownloadEngine {
           headers.Range = `bytes=${rangeStart}-${chunk.end}`;
         }
 
-        const res = await fetch(item.url, { headers, signal });
+        const res = await fetch(item.url, { headers, credentials: 'include', signal });
+
+        // Handle per-IP connection/rate limiting (HTTP 429 / 503) adaptively
+        if (res.status === 429 || res.status === 503) {
+          jobState.concurrencyLimit = Math.max(1, Math.floor(jobState.concurrencyLimit / 2));
+          item.connections = jobState.concurrencyLimit;
+          const retryAfter = Number(res.headers.get('retry-after') || 0);
+          const err = new Error(`HTTP ${res.status} rate limited on chunk ${chunk.index}`);
+          err.retryDelayMs = retryAfter > 0 ? retryAfter * 1000 : null;
+          throw err;
+        }
+
         if (!res.ok && res.status !== 206) {
           throw new Error(`HTTP ${res.status} on chunk ${chunk.index}`);
         }
@@ -389,6 +468,8 @@ export class DownloadEngine {
         const reader = res.body.getReader();
         const parts = existingPart.byteLength > 0 ? [existingPart] : [];
         let bytesSinceFlush = 0;
+        let windowStart = Date.now();
+        let windowBytes = 0;
 
         while (true) {
           const { done, value } = await reader.read();
@@ -397,6 +478,23 @@ export class DownloadEngine {
             parts.push(value);
             chunk.downloaded += value.byteLength;
             bytesSinceFlush += value.byteLength;
+            windowBytes += value.byteLength;
+
+            // Optional download speed throttling (when downloadLimitKbps > 0; 0 = Auto)
+            const limitKbps = jobState.downloadLimitKbps || 0;
+            if (limitKbps > 0) {
+              const workers = Math.max(1, jobState.activeWorkers || 1);
+              const perWorkerBps = (limitKbps * 1024) / workers;
+              const elapsedMs = Date.now() - windowStart;
+              const targetMs = (windowBytes / perWorkerBps) * 1000;
+              if (targetMs > elapsedMs + 10) {
+                await new Promise((r) => setTimeout(r, Math.min(1000, targetMs - elapsedMs)));
+              }
+              if (Date.now() - windowStart >= 1000) {
+                windowStart = Date.now();
+                windowBytes = 0;
+              }
+            }
 
             // Periodically checkpoint chunk buffer for resume resilience
             if (bytesSinceFlush >= 512 * 1024) {
@@ -416,14 +514,14 @@ export class DownloadEngine {
         return;
       } catch (err) {
         if (signal.aborted) {
-          // Persist partial bytes before pausing
           return;
         }
         attempt += 1;
         if (attempt > MAX_RETRIES) {
           throw err;
         }
-        const delayMs = 500 * Math.pow(2, attempt - 1);
+        const jitter = Math.floor(Math.random() * 350);
+        const delayMs = err?.retryDelayMs || (600 * Math.pow(2, attempt - 1) + jitter);
         await new Promise((resolve) => setTimeout(resolve, delayMs));
       }
     }

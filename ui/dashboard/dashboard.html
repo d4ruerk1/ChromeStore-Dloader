@@ -15,7 +15,7 @@
         <img src="../../icons/icon48.png" alt="Dloader" width="40" height="40" class="logo">
         <div>
           <div class="brand-title">Dloader</div>
-          <div style="display:flex;align-items:center;gap:6px;margin-top:2px;"><span class="ver-pill" id="dashVerPill">v1.0.0</span><span class="ver-pill">GPL-3.0</span></div>
+          <span class="ver-pill" id="dashVerPill">v1.0.1</span>
         </div>
       </div>
 
@@ -165,27 +165,35 @@
               <span class="setting-desc" data-i18n="settingConnectionsDesc"></span>
             </div>
             <div id="dConnChips" class="chips">
-              <button type="button" data-conn="2">2</button>
+              <button type="button" data-conn="auto" data-i18n="autoLabel">Auto</button>
               <button type="button" data-conn="4">4</button>
               <button type="button" data-conn="8">8</button>
-              <button type="button" data-conn="16">16</button>
+              <button type="button" data-conn="12">12</button>
             </div>
           </div>
           <div class="setting-divider"></div>
           <div class="setting-row">
             <div class="setting-text">
-              <span class="setting-title" data-i18n="settingStopSeeding">Stop seeding at 100%</span>
-              <span class="setting-desc" data-i18n="settingStopSeedingDesc"></span>
+              <span class="setting-title" data-i18n="settingDownloadLimit">Download limit (KB/s)</span>
+              <span class="setting-desc" data-i18n="settingDownloadLimitDesc">Below 0 switches to adaptive Auto</span>
             </div>
-            <input id="dStopSeeding" class="toggle-switch" type="checkbox">
+            <div class="speed-stepper">
+              <button id="dDlLimitDec" class="step-btn" type="button" aria-label="Decrease download limit">−</button>
+              <input id="dDownloadLimit" class="step-input is-auto" type="text" inputmode="numeric" value="Auto" aria-label="Download limit KB/s">
+              <button id="dDlLimitInc" class="step-btn" type="button" aria-label="Increase download limit">+</button>
+            </div>
           </div>
           <div class="setting-divider"></div>
           <div class="setting-row">
             <div class="setting-text">
-              <span class="setting-title" data-i18n="settingUploadLimit">Torrent upload cap (KB/s)</span>
-              <span class="setting-desc" data-i18n="settingUploadLimitDesc"></span>
+              <span class="setting-title" data-i18n="settingUploadLimit">Upload limit (KB/s)</span>
+              <span class="setting-desc" data-i18n="settingUploadLimitDesc">Below 0 switches to adaptive Auto</span>
             </div>
-            <input id="dUploadLimit" class="text-input num-input" type="number" min="0" max="10000" step="5">
+            <div class="speed-stepper">
+              <button id="dUlLimitDec" class="step-btn" type="button" aria-label="Decrease upload limit">−</button>
+              <input id="dUploadLimit" class="step-input is-auto" type="text" inputmode="numeric" value="Auto" aria-label="Upload limit KB/s">
+              <button id="dUlLimitInc" class="step-btn" type="button" aria-label="Increase upload limit">+</button>
+            </div>
           </div>
         </div>
 

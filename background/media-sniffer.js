@@ -9,7 +9,6 @@
  */
 import { ext } from '../utils/compat.js';
 import { isUrlAllowedForMedia } from '../utils/compliance-filter.js';
-import { TARGET_STORE } from '../utils/build-config.js';
 
 const MEDIA_MIME_MAP = new Map([
   ['video/mp4', 'mp4'],
@@ -19,6 +18,42 @@ const MEDIA_MIME_MAP = new Map([
   ['audio/mpegurl', 'hls'],
   ['application/dash+xml', 'dash']
 ]);
+
+const KIND_PRIORITY = { mp4: 3, webm: 3, hls: 2, dash: 1 };
+
+/**
+ * Normalizes a media URL into a deduplication key (`${hostname}:${basePathWithoutExt}`),
+ * stripping query strings, fragments, and common stream extensions.
+ * @param {string} rawUrl
+ * @returns {string}
+ */
+export function getMediaDedupeKey(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    const basePath = u.pathname.replace(/\.(mp4|webm|m3u8|mpd|m4s)$/i, '').replace(/\/+$/, '');
+    return `${u.hostname.toLowerCase()}:${basePath}`;
+  } catch {
+    return String(rawUrl || '').split(/[?#]/)[0].replace(/\.(mp4|webm|m3u8|mpd|m4s)$/i, '');
+  }
+}
+
+/**
+ * Selects the preferred media entry when two requests map to the same stream.
+ * Prefers progressive `mp4`/`webm` over `hls`/`dash`, or larger `sizeBytes` when tied.
+ * @param {object|undefined} existing
+ * @param {object} candidate
+ * @returns {object}
+ */
+export function choosePreferredMedia(existing, candidate) {
+  if (!existing) return candidate;
+  const existingRank = KIND_PRIORITY[existing.kind] || 0;
+  const candidateRank = KIND_PRIORITY[candidate.kind] || 0;
+  if (candidateRank > existingRank) return candidate;
+  if (candidateRank === existingRank && (candidate.sizeBytes || 0) > (existing.sizeBytes || 0)) {
+    return candidate;
+  }
+  return existing;
+}
 
 export class MediaSniffer {
   constructor() {
@@ -84,7 +119,7 @@ export class MediaSniffer {
    * @param {string} [tabUrl]
    */
   getMediaForTab(tabId, tabUrl = '') {
-    const storeCheck = tabUrl ? isUrlAllowedForMedia(tabUrl, TARGET_STORE) : { allowed: true };
+    const storeCheck = tabUrl ? isUrlAllowedForMedia(tabUrl) : { allowed: true };
     const map = this.tabMedia.get(tabId);
     return {
       enabled: this.enabled,
@@ -96,12 +131,12 @@ export class MediaSniffer {
   _handleHeaders(details) {
     if (!this.enabled || details.tabId < 0) return;
 
-    const urlCheck = isUrlAllowedForMedia(details.url, TARGET_STORE);
+    const urlCheck = isUrlAllowedForMedia(details.url);
     if (!urlCheck.allowed) return;
 
     const initiator = details.initiator || details.documentUrl || '';
     if (initiator) {
-      const initCheck = isUrlAllowedForMedia(initiator, TARGET_STORE);
+      const initCheck = isUrlAllowedForMedia(initiator);
       if (!initCheck.allowed) return;
     }
 
@@ -139,22 +174,25 @@ export class MediaSniffer {
       this.tabMedia.set(details.tabId, map);
     }
 
-    if (!map.has(details.url)) {
-      let label = details.url;
-      try {
-        const u = new URL(details.url);
-        label = u.pathname.split('/').filter(Boolean).pop() || u.hostname;
-      } catch {
-        // Keep raw
-      }
-      map.set(details.url, {
-        url: details.url,
-        kind,
-        contentType: contentType || kind,
-        sizeBytes: contentLength,
-        label,
-        detectedAt: Date.now()
-      });
+    const dedupeKey = getMediaDedupeKey(details.url);
+    let label = details.url;
+    try {
+      const u = new URL(details.url);
+      label = u.pathname.split('/').filter(Boolean).pop() || u.hostname;
+    } catch {
+      // Keep raw
     }
+
+    const candidate = {
+      url: details.url,
+      kind,
+      contentType: contentType || kind,
+      sizeBytes: contentLength,
+      label,
+      detectedAt: Date.now()
+    };
+
+    const chosen = choosePreferredMedia(map.get(dedupeKey), candidate);
+    map.set(dedupeKey, chosen);
   }
 }
